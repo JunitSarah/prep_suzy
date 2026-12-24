@@ -44,6 +44,37 @@ export type Analysis = {
 };
 export type AnalysisOut = Analysis & { is_confirmed: boolean };
 
+export type Topic = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  parent_id: string | null;
+  notes: string | null;
+};
+
+export type Concept = { id: string; name: string; description: string; created_at: string };
+
+export type Source = "resume" | "custom" | "both";
+export type Category = "hr" | "technical" | "project" | "mixed";
+export type Difficulty = "easy" | "medium" | "hard" | "mixed";
+export type QuestionStyle = "conceptual" | "scenario" | "project_deep_dive" | "behavioural" | "mixed";
+export type AnswerMode = "mcq" | "text";
+
+export type Preferences = {
+  source: Source;
+  category: Category;
+  resume_id: string | null;
+  topic_ids: string[];
+  concept_ids: string[];
+  excluded_skills: string[];
+  difficulty: Difficulty;
+  question_style: QuestionStyle;
+  question_count: number;
+  answer_mode: AnswerMode;
+};
+export type PreferencesOut = Preferences & { is_saved: boolean };
+
 type FieldDetail = { field: string; message: string };
 type ErrorBody = { error?: { code?: string; message?: string; details?: FieldDetail[] } };
 
@@ -115,4 +146,14 @@ export const api = {
   confirmResume: (id: string) => request<Resume>(`/resumes/${id}/confirm`, { method: "POST" }),
   reprocessResume: (id: string) => request<Resume>(`/resumes/${id}/reprocess`, { method: "POST" }),
   deleteResume: (id: string) => request<void>(`/resumes/${id}`, { method: "DELETE" }),
+
+  listTopics: () => request<Topic[]>("/topics"),
+  listConcepts: () => request<Concept[]>("/custom-concepts"),
+  createConcept: (data: { name: string; description: string }) =>
+    request<Concept>("/custom-concepts", { method: "POST", body: JSON.stringify(data) }),
+  deleteConcept: (id: string) => request<void>(`/custom-concepts/${id}`, { method: "DELETE" }),
+
+  getPreferences: () => request<PreferencesOut>("/preferences"),
+  savePreferences: (data: Preferences) =>
+    request<PreferencesOut>("/preferences", { method: "PUT", body: JSON.stringify(data) }),
 };

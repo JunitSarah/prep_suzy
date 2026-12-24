@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.v1 import resumes, users
+from app.api.v1 import custom_concepts, preferences, resumes, topics, users
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.core.logging import request_id_var, setup_logging
@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Prep Suzy API", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Prep Suzy API", version="0.3.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -63,3 +63,6 @@ def health_db(db: Session = Depends(get_db)):
 
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(resumes.router, prefix="/api/v1")
+app.include_router(topics.router, prefix="/api/v1")
+app.include_router(custom_concepts.router, prefix="/api/v1")
+app.include_router(preferences.router, prefix="/api/v1")
