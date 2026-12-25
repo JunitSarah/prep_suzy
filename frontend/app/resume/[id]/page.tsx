@@ -15,13 +15,22 @@ import {
   type Skill,
 } from "@/lib/api";
 import FieldList from "@/components/FieldList";
+import PageHeader from "@/components/PageHeader";
 import StatusBadge from "@/components/StatusBadge";
-import { ErrorBox, Loading } from "@/components/States";
+import { ErrorBox, Loading, Notice, Warning } from "@/components/States";
+import { card, chip, dangerButton, primaryButton, secondaryButton, sectionTitle, wrap } from "@/components/ui";
 
 const WARNINGS: Record<string, string> = {
   little_text_found:
     "Very little text was found. The file may be a scan or an image. Add your details manually below.",
 };
+
+const SECTIONS: { key: keyof Analysis; label: string }[] = [
+  { key: "skills", label: "Skills" },
+  { key: "projects", label: "Projects" },
+  { key: "experiences", label: "Experience" },
+  { key: "education", label: "Education" },
+];
 
 function messageOf(e: unknown, fallback: string): string {
   return e instanceof ApiError ? e.message : fallback;
@@ -37,6 +46,7 @@ function ResumeDetailContent() {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [section, setSection] = useState<keyof Analysis>("skills");
 
   const loadResume = useCallback(async () => {
     try {
@@ -210,182 +220,175 @@ function ResumeDetailContent() {
     }
   }
 
-  if (!resume && !error) return <Loading />;
+  if (!resume && !error) return <PageLoading />;
+
+  const confirmed = status === "completed" && !dirty;
 
   return (
-    <div>
-      <Link
-        href="/resume"
-        className="text-sm text-gray-600 hover:underline"
+    <>
+      <PageHeader
+        title={resume?.original_filename ?? "Resume"}
+        description={
+          ready ? "Check what we found. Correct anything that is wrong, add what is missing, then confirm." : undefined
+        }
+        before={
+          <Link
+            href="/resume"
+            className="mb-2 inline-flex min-h-11 items-center font-semibold text-[#9fb0ff] underline underline-offset-4 hover:text-white"
+          >
+            Back to resumes
+          </Link>
+        }
       >
-        Back to resumes
-      </Link>
+        {resume && <StatusBadge status={resume.status} />}
+      </PageHeader>
 
-      {resume && (
-        <div className="mb-4 mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">
-            {resume.original_filename}
-          </h1>
-          <StatusBadge status={resume.status} />
+      <div className={`${wrap} py-10`}>
+        <div className="space-y-4 not-empty:mb-8">
+          {error && <ErrorBox message={error} />}
+          {notice && <Notice>{notice}</Notice>}
+          {resume?.status === "failed" && <ErrorBox message={resume.status_message ?? "Processing failed."} />}
+          {resume?.status_message && resume.status === "needs_review" && <Warning>{resume.status_message}</Warning>}
+          {resume?.extraction_warnings.map((w) => (
+            <Warning key={w}>{WARNINGS[w] ?? w}</Warning>
+          ))}
         </div>
-      )}
 
-      {error && <ErrorBox message={error} />}
-
-      {notice && (
-        <p
-          role="status"
-          className="mb-4 rounded border border-green-300 bg-green-50 p-3 text-green-800"
-        >
-          {notice}
-        </p>
-      )}
-
-      {resume &&
-        (status === "uploaded" || status === "processing") && (
+        {(status === "uploaded" || status === "processing") && (
           <Loading label="Reading your resume. This usually takes a few seconds..." />
         )}
 
-      {resume?.status === "failed" && (
-        <div className="mb-4">
-          <ErrorBox
-            message={resume.status_message ?? "Processing failed."}
-          />
-        </div>
-      )}
-
-      {resume?.status_message && resume.status === "needs_review" && (
-        <p className="mb-4 rounded border border-yellow-300 bg-yellow-50 p-3 text-yellow-900">
-          {resume.status_message}
-        </p>
-      )}
-
-      {resume?.extraction_warnings.map((w) => (
-        <p key={w} className="mb-2 text-sm text-yellow-800">
-          {WARNINGS[w] ?? w}
-        </p>
-      ))}
-
-      {ready && draft && (
-        <>
-          <p className="mb-6 text-sm text-gray-600">
-            Check what we found. Correct anything that is wrong, add what is missing, then confirm.
-          </p>
-
-          <FieldList
-            title="Skills"
-            items={draft.skills}
-            fields={[
-              { key: "name", label: "Skill" },
-              { key: "category", label: "Category" },
-            ]}
-            onChange={(items) => update("skills", items as Skill[])}
-            addLabel="Add skill"
-            max={60}
-          />
-
-          <FieldList
-            title="Projects"
-            items={draft.projects}
-            fields={[
-              { key: "name", label: "Project name" },
-              { key: "technologies", label: "Technologies" },
-              {
-                key: "description",
-                label: "Description",
-                multiline: true,
-              },
-            ]}
-            onChange={(items) => update("projects", items as Project[])}
-            addLabel="Add project"
-            max={15}
-          />
-
-          <FieldList
-            title="Experience"
-            items={draft.experiences}
-            fields={[
-              { key: "company", label: "Company or organisation" },
-              { key: "role", label: "Role" },
-              {
-                key: "description",
-                label: "Description",
-                multiline: true,
-              },
-            ]}
-            onChange={(items) =>
-              update("experiences", items as Experience[])
-            }
-            addLabel="Add experience"
-            max={15}
-          />
-
-          <FieldList
-            title="Education"
-            items={draft.education}
-            fields={[
-              { key: "institution", label: "Institution" },
-              { key: "degree", label: "Degree" },
-              { key: "field", label: "Field of study" },
-            ]}
-            onChange={(items) =>
-              update("education", items as Education[])
-            }
-            addLabel="Add education"
-            max={10}
-          />
-        </>
-      )}
-
-      {resume && (
-        <div className="mt-6 flex flex-wrap gap-3 border-t pt-4">
-          {ready && (
-            <>
+        {ready && draft && (
+          <div role="group" aria-label="Resume sections" className="mb-7 flex flex-wrap gap-2.5">
+            {SECTIONS.map((s) => (
               <button
-                onClick={onSave}
-                disabled={working || !dirty}
-                className="rounded border bg-white px-4 py-2 disabled:opacity-50"
+                key={s.key}
+                type="button"
+                aria-pressed={section === s.key}
+                onClick={() => setSection(s.key)}
+                className={chip(section === s.key)}
               >
-                Save changes
+                {s.label} {draft[s.key].length}
               </button>
+            ))}
+          </div>
+        )}
 
-              <button
-                onClick={onConfirm}
-                disabled={working || (status === "completed" && !dirty)}
-                className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
-              >
-                {status === "completed" && !dirty
-                  ? "Confirmed"
-                  : "Confirm details"}
+        {resume && (
+          <div className="flex flex-wrap items-start gap-x-9 gap-y-8">
+            {ready && draft && (
+              <div className="min-w-0 flex-[999_1_560px]">
+                {section === "skills" && (
+                  <FieldList
+                    title="Skills"
+                    items={draft.skills}
+                    fields={[
+                      { key: "name", label: "Skill" },
+                      { key: "category", label: "Category" },
+                    ]}
+                    onChange={(items) => update("skills", items as Skill[])}
+                    addLabel="Add skill"
+                    max={60}
+                  />
+                )}
+                {section === "projects" && (
+                  <FieldList
+                    title="Projects"
+                    items={draft.projects}
+                    fields={[
+                      { key: "name", label: "Project name" },
+                      { key: "technologies", label: "Technologies" },
+                      { key: "description", label: "Description", multiline: true },
+                    ]}
+                    onChange={(items) => update("projects", items as Project[])}
+                    addLabel="Add project"
+                    max={15}
+                  />
+                )}
+                {section === "experiences" && (
+                  <FieldList
+                    title="Experience"
+                    items={draft.experiences}
+                    fields={[
+                      { key: "company", label: "Company or organisation" },
+                      { key: "role", label: "Role" },
+                      { key: "description", label: "Description", multiline: true },
+                    ]}
+                    onChange={(items) => update("experiences", items as Experience[])}
+                    addLabel="Add experience"
+                    max={15}
+                  />
+                )}
+                {section === "education" && (
+                  <FieldList
+                    title="Education"
+                    items={draft.education}
+                    fields={[
+                      { key: "institution", label: "Institution" },
+                      { key: "degree", label: "Degree" },
+                      { key: "field", label: "Field of study" },
+                    ]}
+                    onChange={(items) => update("education", items as Education[])}
+                    addLabel="Add education"
+                    max={10}
+                  />
+                )}
+              </div>
+            )}
+
+            <aside className={`${card} flex min-w-0 flex-[1_1_280px] flex-col gap-3 p-6 sm:max-w-md`}>
+              {ready ? (
+                <>
+                  <h2 className={sectionTitle}>
+                    {dirty ? "Unsaved changes" : confirmed ? "Resume confirmed" : "Ready to confirm?"}
+                  </h2>
+                  <p className="mb-2 text-muted">
+                    {dirty
+                      ? "Confirming also saves your edits."
+                      : confirmed
+                        ? "It can be used for practice."
+                        : "Look through all four sections first. You can still edit after confirming."}
+                  </p>
+                  <button onClick={onConfirm} disabled={working || confirmed} className={primaryButton}>
+                    {confirmed ? "Confirmed" : "Confirm details"}
+                  </button>
+                  <button onClick={onSave} disabled={working || !dirty} className={secondaryButton}>
+                    Save changes
+                  </button>
+                </>
+              ) : (
+                <h2 className={sectionTitle}>This file</h2>
+              )}
+              {(ready || status === "failed") && (
+                <button onClick={onReprocess} disabled={working} className={secondaryButton}>
+                  Read file again
+                </button>
+              )}
+              <button onClick={onDelete} disabled={working} className={dangerButton}>
+                Delete resume
               </button>
-            </>
-          )}
-
-          {(ready || status === "failed") && (
-            <button
-              onClick={onReprocess}
-              disabled={working}
-              className="rounded border bg-white px-4 py-2 disabled:opacity-50"
-            >
-              Read file again
-            </button>
-          )}
-
-          <button
-            onClick={onDelete}
-            disabled={working}
-            className="rounded border border-red-300 bg-white px-4 py-2 text-red-700 disabled:opacity-50"
-          >
-            Delete resume
-          </button>
-        </div>
-      )}
-    </div>
+            </aside>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
+
+function PageLoading() {
+  return (
+    <>
+      <PageHeader title="Resume" />
+      <div className={`${wrap} py-10`}>
+        <Loading />
+      </div>
+    </>
+  );
+}
+
 export default function ResumeDetailPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<PageLoading />}>
       <ResumeDetailContent />
     </Suspense>
   );

@@ -2,19 +2,22 @@
 
 import { useState } from "react";
 import { api, ApiError, type Concept } from "@/lib/api";
+import { field, label, secondaryButton } from "@/components/ui";
 
 type Props = {
   concepts: Concept[];
   selected: string[];
   onToggle: (id: string) => void;
   onChange: (concepts: Concept[]) => void;
+  max: number;
 };
 
-export default function ConceptManager({ concepts, selected, onToggle, onChange }: Props) {
+export default function ConceptManager({ concepts, selected, onToggle, onChange, max }: Props) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const full = selected.length >= max;
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -25,7 +28,7 @@ export default function ConceptManager({ concepts, selected, onToggle, onChange 
     try {
       const created = await api.createConcept({ name: trimmed, description: description.trim() });
       onChange([...concepts, created]);
-      onToggle(created.id); // select it right away
+      if (!full) onToggle(created.id); // select it right away
       setName("");
       setDescription("");
     } catch (err) {
@@ -51,39 +54,43 @@ export default function ConceptManager({ concepts, selected, onToggle, onChange 
 
   return (
     <div>
-      {concepts.length === 0 && (
-        <p className="mb-2 text-sm text-gray-500">No custom concepts yet. Add something you want to practise.</p>
-      )}
-      <ul className="mb-3 space-y-1">
-        {concepts.map((c) => (
-          <li key={c.id} className="flex items-start justify-between gap-2 rounded border bg-white p-2 text-sm">
-            <label className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                checked={selected.includes(c.id)}
-                onChange={() => onToggle(c.id)}
-                className="mt-1"
-              />
-              <span>
-                {c.name}
-                {c.description && <span className="block text-xs text-gray-500">{c.description}</span>}
-              </span>
-            </label>
-            <button
-              type="button"
-              onClick={() => remove(c)}
-              disabled={busy}
-              className="text-red-700 hover:underline disabled:opacity-50"
-            >
-              Delete
-            </button>
-          </li>
-        ))}
+      {concepts.length === 0 && <p className="mb-4 text-muted">Add something you want to practise.</p>}
+      <ul className="mb-5 divide-y divide-line">
+        {concepts.map((c) => {
+          const on = selected.includes(c.id);
+          return (
+            <li key={c.id} className="flex items-center gap-3">
+              <label className="flex min-h-13 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={full && !on}
+                  onChange={() => onToggle(c.id)}
+                  className="size-5 shrink-0 accent-ink"
+                />
+                <span className="min-w-0 wrap-anywhere">
+                  <span className="block font-semibold">{c.name}</span>
+                  {c.description && <span className="block text-[15px] text-muted">{c.description}</span>}
+                </span>
+              </label>
+              <button
+                type="button"
+                onClick={() => remove(c)}
+                disabled={busy}
+                aria-label={`Delete ${c.name}`}
+                className="min-h-11 px-1 font-semibold text-bad hover:underline disabled:opacity-50"
+              >
+                Delete
+              </button>
+            </li>
+          );
+        })}
       </ul>
+      {full && <p className="mb-4 text-base text-muted">You can pick up to {max} concepts.</p>}
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div>
-          <label htmlFor="concept-name" className="mb-1 block text-xs font-medium text-gray-600">
+      <form onSubmit={add} className="flex flex-wrap items-end gap-3">
+        <div className="flex-[1_1_180px]">
+          <label htmlFor="concept-name" className={label}>
             Concept name
           </label>
           <input
@@ -91,11 +98,11 @@ export default function ConceptManager({ concepts, selected, onToggle, onChange 
             value={name}
             maxLength={100}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded border p-2 text-sm"
+            className={field}
           />
         </div>
-        <div>
-          <label htmlFor="concept-desc" className="mb-1 block text-xs font-medium text-gray-600">
+        <div className="flex-[2_1_220px]">
+          <label htmlFor="concept-desc" className={label}>
             Short description (optional)
           </label>
           <input
@@ -103,20 +110,15 @@ export default function ConceptManager({ concepts, selected, onToggle, onChange 
             value={description}
             maxLength={500}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded border p-2 text-sm"
+            className={field}
           />
         </div>
-      </div>
-      <button
-        type="button"
-        onClick={add}
-        disabled={busy || !name.trim()}
-        className="mt-2 rounded border bg-white px-3 py-1 text-sm hover:bg-gray-100 disabled:opacity-50"
-      >
-        Add concept
-      </button>
+        <button type="submit" disabled={busy || !name.trim()} className={secondaryButton}>
+          Add concept
+        </button>
+      </form>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-3 font-semibold text-bad">
           {error}
         </p>
       )}

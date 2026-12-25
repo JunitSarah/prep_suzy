@@ -9,16 +9,16 @@ const LABELS: Record<ResumeStatus, string> = {
 };
 
 const COLORS: Record<ResumeStatus, string> = {
-  uploaded: "bg-gray-200 text-gray-800",
-  processing: "bg-blue-100 text-blue-800",
-  needs_review: "bg-yellow-100 text-yellow-900",
-  completed: "bg-green-100 text-green-800",
-  failed: "bg-red-100 text-red-800",
+  uploaded: "bg-[#ecedf2] text-ink",
+  processing: "bg-[#e2e7ff] text-[#2437b8]",
+  needs_review: "bg-[#ffe9d3] text-[#8a3e00]",
+  completed: "bg-[#d8f3ec] text-good",
+  failed: "bg-[#fbdddd] text-[#9a1f1f]",
 };
 
 export default function StatusBadge({ status }: { status: ResumeStatus }) {
   return (
-    <span className={`rounded px-2 py-0.5 text-sm font-medium ${COLORS[status]}`}>
+    <span className={`inline-flex rounded-full px-3 py-1 text-[15px] font-semibold whitespace-nowrap ${COLORS[status]}`}>
       {LABELS[status]}
     </span>
   );

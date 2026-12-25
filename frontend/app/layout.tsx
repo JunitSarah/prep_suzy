@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { Figtree, Gabarito } from "next/font/google";
 import "./globals.css";
 import Nav from "@/components/Nav";
+
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+const gabarito = Gabarito({ subsets: ["latin"], variable: "--font-gabarito" });
 
 export const metadata: Metadata = {
   title: "Prep Suzy",
@@ -9,10 +13,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-gray-50 text-gray-900">
+    <html lang="en" className={`${figtree.variable} ${gabarito.variable}`}>
+      <body className="min-h-screen font-sans text-[17px] leading-normal">
         <Nav />
-        <main className="mx-auto max-w-3xl p-6">{children}</main>
+        <main>{children}</main>
       </body>
     </html>
   );
